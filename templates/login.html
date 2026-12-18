@@ -6,26 +6,80 @@
 <title>EREN IG GC BOT — Login</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
+
   body{
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    font-weight:600;
     background:radial-gradient(circle at 20% 10%,#1a1a2e 0%,#0b0b12 60%,#050508 100%);
-    color:#eaeaf0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px;
+    color:#eaeaf0;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:20px 16px;
   }
-  .card{
-    width:100%;max-width:440px;
-    background:rgba(22,22,34,0.92);
-    border:1px solid rgba(120,120,200,0.25);
-    border-radius:20px;padding:26px 22px;
-    box-shadow:0 20px 60px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.04);
-    backdrop-filter:blur(12px);
-  }
-  .brand{font-size:22px;font-weight:800;letter-spacing:.5px;
-    background:linear-gradient(90deg,#8b5cf6,#ec4899,#f59e0b);
-    -webkit-background-clip:text;background-clip:text;color:transparent;text-align:center}
-  .sub{text-align:center;font-size:12px;color:#8a8aa0;margin-top:4px;margin-bottom:22px}
 
-  .step-bar{display:flex;gap:8px;margin-bottom:22px}
-  .step{flex:1;height:4px;border-radius:4px;background:#2c2c40;transition:.3s}
+  .card{
+    width:100%;
+    max-width:480px;
+    background:rgba(22,22,34,0.94);
+    border:1px solid rgba(120,120,200,0.3);
+    border-radius:24px;
+    padding:30px 24px 26px;
+    box-shadow:0 24px 70px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.06);
+    backdrop-filter:blur(14px);
+  }
+
+  .brand{
+    font-size:26px;
+    font-weight:900;
+    letter-spacing:.6px;
+    background:linear-gradient(90deg,#8b5cf6,#ec4899,#f59e0b);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    text-align:center;
+    line-height:1.1;
+  }
+
+  .sub{
+    text-align:center;
+    font-size:12.5px;
+    font-weight:600;
+    color:#8a8aa0;
+    margin-top:6px;
+    margin-bottom:18px;
+    letter-spacing:.3px;
+  }
+
+  .dev-badge{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    margin:0 auto 22px;
+    padding:6px 14px;
+    width:fit-content;
+    border-radius:20px;
+    background:rgba(139,92,246,.12);
+    border:1px solid rgba(139,92,246,.35);
+    font-size:11.5px;
+    font-weight:800;
+    letter-spacing:.7px;
+    color:#c4b5fd;
+    text-transform:uppercase;
+  }
+  .dev-badge span{
+    background:linear-gradient(90deg,#8b5cf6,#ec4899);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+
+  .step-bar{display:flex;gap:8px;margin-bottom:24px}
+  .step{
+    flex:1;height:4px;border-radius:4px;background:#2c2c40;transition:.3s;
+  }
   .step.active{background:linear-gradient(90deg,#8b5cf6,#ec4899)}
   .step.done{background:#10b981}
 
@@ -33,71 +87,289 @@
   .page.active{display:block;animation:fade .35s ease}
   @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
-  label{display:block;font-size:12px;color:#a6a6c0;margin:14px 0 6px;letter-spacing:.4px}
-  input,textarea{
-    width:100%;padding:12px 14px;border-radius:12px;border:1px solid #2c2c40;
-    background:#0e0e18;color:#fff;font-size:14px;outline:none;transition:.2s;
-    font-family:inherit;resize:vertical;
+  label{
+    display:block;
+    font-size:12.5px;
+    font-weight:800;
+    color:#c8c8dc;
+    margin:16px 0 7px;
+    letter-spacing:.6px;
+    text-transform:uppercase;
   }
-  input:focus,textarea:focus{border-color:#8b5cf6;box-shadow:0 0 0 3px rgba(139,92,246,.15)}
-  textarea{min-height:64px;line-height:1.5}
-  input::placeholder,textarea::placeholder{color:#4a4a60}
-  .hint{font-size:11px;color:#6a6a85;margin-top:6px;line-height:1.5}
+
+  input,textarea{
+    width:100%;
+    padding:13px 15px;
+    border-radius:13px;
+    border:1.5px solid #2c2c40;
+    background:#0e0e18;
+    color:#fff;
+    font-size:14px;
+    font-weight:700;
+    outline:none;
+    transition:.2s;
+    font-family:inherit;
+    resize:vertical;
+  }
+  input:focus,textarea:focus{
+    border-color:#8b5cf6;
+    box-shadow:0 0 0 3px rgba(139,92,246,.18);
+  }
+  textarea{min-height:72px;line-height:1.55}
+  input::placeholder,textarea::placeholder{
+    color:#3e3e52;
+    font-weight:600;
+  }
+
+  .how-btn{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    margin-top:9px;
+    padding:7px 12px;
+    border-radius:9px;
+    border:1px solid rgba(139,92,246,.35);
+    background:rgba(139,92,246,.10);
+    color:#c4b5fd;
+    font-size:11.5px;
+    font-weight:800;
+    letter-spacing:.5px;
+    cursor:pointer;
+    transition:.2s;
+    text-transform:uppercase;
+  }
+  .how-btn:hover{
+    background:rgba(139,92,246,.2);
+    border-color:#8b5cf6;
+    color:#fff;
+  }
+
+  .hint{
+    font-size:11.5px;
+    font-weight:600;
+    color:#7c7c96;
+    margin-top:7px;
+    line-height:1.55;
+    letter-spacing:.2px;
+  }
 
   button{
-    width:100%;margin-top:20px;padding:13px;border-radius:12px;border:none;
-    background:linear-gradient(90deg,#8b5cf6,#ec4899);color:#fff;font-weight:700;
-    font-size:15px;cursor:pointer;letter-spacing:.4px;transition:.2s;
+    width:100%;
+    margin-top:22px;
+    padding:15px;
+    border-radius:13px;
+    border:none;
+    background:linear-gradient(90deg,#8b5cf6,#ec4899);
+    color:#fff;
+    font-weight:900;
+    font-size:15.5px;
+    cursor:pointer;
+    letter-spacing:.7px;
+    transition:.2s;
+    text-transform:uppercase;
   }
   button:active{transform:scale(.98)}
   button:disabled{opacity:.5;cursor:not-allowed}
 
   .back-btn{
-    background:transparent;border:1px solid #2c2c40;color:#a6a6c0;
-    margin-top:10px;font-size:13px;padding:11px;
+    background:transparent;
+    border:1.5px solid #2c2c40;
+    color:#a6a6c0;
+    margin-top:11px;
+    font-size:13.5px;
+    font-weight:800;
+    padding:13px;
+    letter-spacing:.6px;
   }
   .back-btn:hover{border-color:#8b5cf6;color:#fff}
 
-  .err{margin-top:14px;padding:10px;border-radius:10px;background:rgba(239,68,68,.12);
-    border:1px solid rgba(239,68,68,.4);color:#fca5a5;font-size:13px;display:none}
+  .err{
+    margin-top:14px;
+    padding:11px 12px;
+    border-radius:11px;
+    background:rgba(239,68,68,.13);
+    border:1px solid rgba(239,68,68,.45);
+    color:#fca5a5;
+    font-size:12.5px;
+    font-weight:700;
+    display:none;
+    line-height:1.5;
+  }
+
+  .footer{
+    text-align:center;
+    margin-top:22px;
+    padding-top:14px;
+    border-top:1px solid rgba(255,255,255,.06);
+    font-size:12px;
+    font-weight:800;
+    color:#6a6a85;
+    letter-spacing:.5px;
+    text-transform:uppercase;
+  }
+  .footer b{
+    background:linear-gradient(90deg,#8b5cf6,#ec4899);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    font-weight:900;
+    letter-spacing:.9px;
+  }
+
+  /* Modal */
+  .modal-bg{
+    position:fixed;inset:0;
+    background:rgba(0,0,0,.75);
+    backdrop-filter:blur(6px);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    padding:18px;
+    z-index:99;
+  }
+  .modal-bg.open{display:flex}
+  .modal{
+    width:100%;
+    max-width:460px;
+    max-height:86vh;
+    overflow-y:auto;
+    background:#12121e;
+    border:1px solid rgba(139,92,246,.4);
+    border-radius:20px;
+    padding:22px 20px;
+    box-shadow:0 30px 80px rgba(0,0,0,.8);
+  }
+  .modal h2{
+    font-size:16px;
+    font-weight:900;
+    letter-spacing:.6px;
+    background:linear-gradient(90deg,#8b5cf6,#ec4899);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    margin-bottom:14px;
+    text-transform:uppercase;
+  }
+  .modal h3{
+    font-size:12.5px;
+    font-weight:800;
+    color:#c4b5fd;
+    margin:14px 0 6px;
+    letter-spacing:.5px;
+    text-transform:uppercase;
+  }
+  .modal p, .modal li{
+    font-size:12.5px;
+    font-weight:600;
+    color:#b8b8cc;
+    line-height:1.65;
+    margin-bottom:6px;
+  }
+  .modal ol{padding-left:18px}
+  .modal code{
+    background:#0a0a14;
+    border:1px solid #2c2c40;
+    padding:2px 6px;
+    border-radius:6px;
+    font-size:11.5px;
+    color:#f59e0b;
+    font-weight:700;
+  }
+  .modal .close-btn{
+    width:100%;
+    margin-top:18px;
+    padding:13px;
+    border-radius:12px;
+    border:none;
+    background:linear-gradient(90deg,#8b5cf6,#ec4899);
+    color:#fff;
+    font-weight:900;
+    font-size:13.5px;
+    letter-spacing:.6px;
+    cursor:pointer;
+    text-transform:uppercase;
+  }
 </style>
 </head>
 <body>
   <form class="card" id="wizard" onsubmit="return false">
     <div class="brand">EREN IG GC BOT</div>
     <div class="sub">Instagram Group Chat Automation</div>
+    <div class="dev-badge">Developed by <span>Eren</span></div>
 
     <div class="step-bar">
       <div class="step active" id="bar1"></div>
       <div class="step" id="bar2"></div>
     </div>
 
+    <!-- STEP 1 -->
     <div class="page active" id="page1">
       <label>Bot Username</label>
-      <input id="username" placeholder="bot_ig_username" autocomplete="username">
+      <input id="username" placeholder="Enter bot Instagram username" autocomplete="username">
 
       <label>Session ID</label>
-      <textarea id="session_id" rows="2" placeholder="paste sessionid cookie from instagram.com"></textarea>
-      <div class="hint">numeric id se start hota hai, %3A encoded colon ke saath. F12 → Application → Cookies → sessionid.</div>
+      <textarea id="session_id" rows="2" placeholder="Paste sessionid cookie value here"></textarea>
 
-      <button type="button" id="nextBtn">NEXT →</button>
+      <button type="button" class="how-btn" id="howBtn">? How to use</button>
+
+      <button type="button" id="nextBtn">Next →</button>
       <div class="err" id="err1"></div>
     </div>
 
+    <!-- STEP 2 -->
     <div class="page" id="page2">
       <label>Admin Usernames</label>
-      <textarea id="admins" rows="3" placeholder="@eren_hi_hu_mein, @your_cameraman_without_ca, @being_.mikki"></textarea>
-      <div class="hint">comma ya newline se separate — jitne chahiye</div>
+      <textarea id="admins" rows="3"></textarea>
+      <div class="hint">Separate by comma or newline. Add as many admins as needed.</div>
 
       <label>GC Thread IDs</label>
-      <textarea id="gc_thread_ids" rows="3" placeholder="1234567890, 9876543210"></textarea>
-      <div class="hint">har GC ki thread id comma/newline se separate — multi GC support</div>
+      <textarea id="gc_thread_ids" rows="3"></textarea>
+      <div class="hint">Separate by comma or newline. Supports multiple group chats.</div>
 
-      <button type="button" id="loginBtn">LOGIN & START →</button>
-      <button type="button" class="back-btn" id="backBtn">← BACK</button>
+      <button type="button" id="loginBtn">Login &amp; Start →</button>
+      <button type="button" class="back-btn" id="backBtn">← Back</button>
       <div class="err" id="err2"></div>
     </div>
+
+    <div class="footer">Made by <b>Eren</b></div>
   </form>
+
+  <!-- HOW TO USE MODAL -->
+  <div class="modal-bg" id="howModal">
+    <div class="modal">
+      <h2>How to Use — Quick Guide</h2>
+
+      <h3>1. Bot Username</h3>
+      <p>Enter the Instagram username of the account that will run this bot. Use a dedicated/alt account — not your personal account.</p>
+
+      <h3>2. Session ID</h3>
+      <p>This is the login cookie from Instagram. It lets the bot log in without needing your password or 2FA.</p>
+
+      <h3>How to get Session ID</h3>
+      <ol>
+        <li>Open <code>instagram.com</code> in Chrome on a desktop browser.</li>
+        <li>Log in with the bot's Instagram account.</li>
+        <li>Press <code>F12</code> to open Developer Tools.</li>
+        <li>Go to the <code>Application</code> tab → <code>Cookies</code> → <code>https://www.instagram.com</code>.</li>
+        <li>Find the row named <code>sessionid</code>.</li>
+        <li>Copy the full value from the Value column. It starts with a numeric ID and contains <code>%3A</code>.</li>
+      </ol>
+
+      <h3>3. Admin Usernames</h3>
+      <p>Enter the Instagram usernames of people allowed to use admin commands like <code>/status</code> and <code>/send_gc</code>. Separate multiple admins with a comma or newline.</p>
+
+      <h3>4. GC Thread IDs</h3>
+      <p>Enter the thread ID for each Instagram group chat the bot should manage. You can add multiple groups — just separate them with a comma or newline.</p>
+      <p>To find a GC Thread ID: open the group chat on <code>instagram.com</code>, look at the URL — the number after <code>/direct/t/</code> is the thread ID.</p>
+
+      <h3>Notes</h3>
+      <p>• Do not share your session ID with anyone.<br>
+         • Use a residential proxy via <code>IG_PROXY</code> env variable if Render's IP gets flagged.<br>
+         • Bot stays active until you press STOP.</p>
+
+      <button type="button" class="close-btn" id="closeModal">Got it →</button>
+    </div>
+  </div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -110,13 +382,19 @@ function showPage(n){
   $('bar2').classList.toggle('active', n === 2);
 }
 
+$('howBtn').onclick = () => $('howModal').classList.add('open');
+$('closeModal').onclick = () => $('howModal').classList.remove('open');
+$('howModal').onclick = (e) => {
+  if(e.target === $('howModal')) $('howModal').classList.remove('open');
+};
+
 $('nextBtn').onclick = () => {
   const u = $('username').value.trim();
   const s = $('session_id').value.trim();
   const e = $('err1');
   e.style.display = 'none';
-  if(!u){ e.textContent = 'bot username daalo'; e.style.display='block'; return; }
-  if(!s){ e.textContent = 'session_id daalo'; e.style.display='block'; return; }
+  if(!u){ e.textContent = 'Please enter the bot username.'; e.style.display='block'; return; }
+  if(!s){ e.textContent = 'Please paste the session ID.'; e.style.display='block'; return; }
   showPage(2);
 };
 
@@ -143,12 +421,12 @@ $('loginBtn').onclick = async () => {
       btn.textContent = '✓ LOGGED IN — OPENING DASHBOARD';
       setTimeout(()=>{ window.location.href = '/dashboard'; }, 700);
     } else {
-      e.textContent = d.error || 'login failed';
+      e.textContent = d.error || 'Login failed. Please check your credentials.';
       e.style.display = 'block';
       btn.disabled = false; btn.textContent = 'LOGIN & START →';
     }
   }catch(ex){
-    e.textContent = 'network error: ' + ex.message;
+    e.textContent = 'Network error: ' + ex.message;
     e.style.display = 'block';
     btn.disabled = false; btn.textContent = 'LOGIN & START →';
   }
