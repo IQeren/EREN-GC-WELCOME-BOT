@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>EREN IG GC BOT — Dashboard</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(circle at 80% 0%,#1a1a2e 0%,#0b0b12 60%,#050508 100%);
+    color:#eaeaf0;min-height:100vh;padding:16px;
+  }
+  .wrap{max-width:520px;margin:0 auto}
+  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+  .brand{font-size:18px;font-weight:800;letter-spacing:.5px;
+    background:linear-gradient(90deg,#8b5cf6,#ec4899,#f59e0b);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .logout{font-size:12px;color:#8a8aa0;text-decoration:none;padding:6px 12px;
+    border:1px solid #2c2c40;border-radius:10px}
+  .logout:hover{border-color:#8b5cf6;color:#fff}
+
+  .panel{
+    background:rgba(22,22,34,0.92);border:1px solid rgba(120,120,200,0.22);
+    border-radius:18px;padding:18px;margin-bottom:14px;
+    box-shadow:0 12px 40px rgba(0,0,0,.5);
+  }
+  .panel-title{font-size:11px;letter-spacing:1px;color:#8a8aa0;
+    text-transform:uppercase;margin-bottom:14px;font-weight:600}
+
+  .field{margin-bottom:12px}
+  .field:last-child{margin-bottom:0}
+  .field label{display:block;font-size:11px;color:#8a8aa0;
+    letter-spacing:.5px;margin-bottom:6px;text-transform:uppercase}
+  .field input,.field textarea{
+    width:100%;padding:11px 13px;border-radius:11px;
+    border:1px solid #2c2c40;background:#0e0e18;color:#fff;
+    font-size:13px;outline:none;transition:.2s;
+    font-family:inherit;resize:vertical;
+  }
+  .field textarea{min-height:70px;line-height:1.5}
+  .field input:focus,.field textarea:focus{
+    border-color:#8b5cf6;box-shadow:0 0 0 3px rgba(139,92,246,.15)
+  }
+  .field input::placeholder,.field textarea::placeholder{color:#4a4a60}
+  .field .hint{font-size:10px;color:#6a6a85;margin-top:5px}
+
+  .save-btn{
+    width:100%;margin-top:6px;padding:11px;border-radius:11px;border:none;
+    background:linear-gradient(90deg,#8b5cf6,#ec4899);color:#fff;
+    font-weight:700;font-size:13px;cursor:pointer;letter-spacing:.5px;
+  }
+  .save-btn:active{transform:scale(.98)}
+  .save-btn.saved{background:linear-gradient(90deg,#10b981,#059669)}
+
+  .controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  button{padding:14px;border-radius:12px;border:none;font-weight:700;font-size:14px;
+    cursor:pointer;letter-spacing:.4px;transition:.2s}
+  .start{background:linear-gradient(90deg,#10b981,#059669);color:#fff}
+  .stop{background:linear-gradient(90deg,#ef4444,#b91c1c);color:#fff}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button:not(:disabled):active{transform:scale(.97)}
+
+  .status-line{display:flex;align-items:center;gap:8px;margin-top:14px;
+    padding:12px;border-radius:12px;background:rgba(139,92,246,.08);
+    border:1px solid rgba(139,92,246,.25);font-size:13px}
+  .dot{width:9px;height:9px;border-radius:50%;background:#6b7280;flex-shrink:0}
+  .dot.on{background:#10b981;box-shadow:0 0 10px #10b981;animation:pulse 1.5s infinite}
+  @keyframes pulse{50%{opacity:.4}}
+
+  .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stat{
+    background:linear-gradient(135deg,rgba(139,92,246,.15),rgba(236,72,153,.08));
+    border:1px solid rgba(139,92,246,.25);border-radius:14px;padding:14px;text-align:center;
+  }
+  .stat-label{font-size:10px;color:#8a8aa0;letter-spacing:.6px;text-transform:uppercase}
+  .stat-value{font-size:22px;font-weight:800;color:#fff;margin-top:4px}
+  .refresh-note{font-size:10px;color:#6a6a85;text-align:center;margin-top:10px}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">EREN IG GC BOT</div>
+      <a class="logout" href="/logout">LOGOUT</a>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Bot Config</div>
+
+      <div class="field">
+        <label>Bot Username</label>
+        <input id="cfg_bot" placeholder="bot ka ig username" autocomplete="off">
+      </div>
+
+      <div class="field">
+        <label>Admin Usernames</label>
+        <textarea id="cfg_admins" placeholder="@admin1, @admin2, @admin3"></textarea>
+        <div class="hint">comma ya newline se separate karo — jitne chahiye</div>
+      </div>
+
+      <div class="field">
+        <label>GC Thread IDs</label>
+        <textarea id="cfg_gcs" placeholder="1234567890, 9876543210"></textarea>
+        <div class="hint">har GC ki thread id comma ya newline se separate — multi GC support</div>
+      </div>
+
+      <button class="save-btn" id="saveBtn">SAVE CONFIG</button>
+    </div>
+
+    <div class="panel">
+      <div class="controls">
+        <button class="start" id="startBtn">▶ START BOT</button>
+        <button class="stop"  id="stopBtn">■ STOP BOT</button>
+      </div>
+      <div class="status-line">
+        <span class="dot" id="dot"></span>
+        <span id="statusText">Idle</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="stats-grid">
+        <div class="stat"><div class="stat-label">Total Welcome</div><div class="stat-value" id="s_welcome">0</div></div>
+        <div class="stat"><div class="stat-label">Total Message</div><div class="stat-value" id="s_msg">0</div></div>
+        <div class="stat"><div class="stat-label">Users Today</div><div class="stat-value" id="s_today">0</div></div>
+        <div class="stat"><div class="stat-label">All Users</div><div class="stat-value" id="s_all">0</div></div>
+      </div>
+      <div class="refresh-note">auto-refresh every 3s</div>
+    </div>
+  </div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+async function loadConfig(){
+  try{
+    const r = await fetch('/api/config');
+    const d = await r.json();
+    if(d.ok){
+      $('cfg_bot').value = d.bot_user || '';
+      $('cfg_admins').value = (d.admins || []).map(a=>'@'+a).join(', ');
+      $('cfg_gcs').value = (d.gc_thread_ids || []).join(', ');
+    }
+  }catch(e){}
+}
+
+$('saveBtn').onclick = async ()=>{
+  const btn = $('saveBtn');
+  btn.textContent = 'SAVING...'; btn.disabled = true;
+  try{
+    const r = await fetch('/api/save_config', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        bot_user: $('cfg_bot').value.trim(),
+        admins: $('cfg_admins').value.trim(),
+        gc_thread_ids: $('cfg_gcs').value.trim(),
+      })
+    });
+    const d = await r.json();
+    if(d.ok){
+      btn.textContent = `✓ SAVED (${d.admins} admins, ${d.gcs} GCs)`;
+      btn.classList.add('saved');
+      setTimeout(()=>{ btn.textContent='SAVE CONFIG'; btn.classList.remove('saved'); }, 2000);
+    } else {
+      btn.textContent = 'FAILED'; setTimeout(()=>{ btn.textContent='SAVE CONFIG'; }, 1500);
+    }
+  }catch(e){
+    btn.textContent = 'ERROR'; setTimeout(()=>{ btn.textContent='SAVE CONFIG'; }, 1500);
+  }
+  btn.disabled = false;
+};
+
+async function refresh(){
+  try{
+    const r = await fetch('/api/status');
+    const d = await r.json();
+    if(!d.ok) return;
+    $('s_welcome').textContent = d.stats.total_welcome;
+    $('s_msg').textContent     = d.stats.total_message;
+    $('s_today').textContent   = d.stats.total_user_today;
+    $('s_all').textContent     = d.stats.total_user_all;
+    $('dot').classList.toggle('on', d.running);
+    $('statusText').textContent = d.running
+      ? 'Bot is running — ' + d.status
+      : 'Bot stopped — ' + d.status;
+    $('startBtn').disabled = d.running;
+    $('stopBtn').disabled = !d.running;
+  }catch(e){}
+}
+
+$('startBtn').onclick = async ()=>{ await fetch('/api/start',{method:'POST'}); refresh(); };
+$('stopBtn').onclick  = async ()=>{ await fetch('/api/stop',{method:'POST'});  refresh(); };
+
+loadConfig();
+refresh();
+setInterval(refresh, 3000);
+</script>
+</body>
+</html>
