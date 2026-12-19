@@ -5,7 +5,7 @@ from config import (
     get_admins, get_gc_ids,
 )
 from db import init_db, get_stats
-from bot import runtime, login, start_bot, stop_bot
+from bot import runtime, login, verify_code, start_bot, stop_bot
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "eren-ig-gc-bot-secret")
@@ -24,16 +24,51 @@ def home():
 def do_login():
     data = request.get_json(force=True)
     username   = (data.get("username") or "").strip()
+    password   = (data.get("password") or "").strip()
     session_id = (data.get("session_id") or "").strip()
     admins     = parse_list(data.get("admins") or "")
     gc_ids     = parse_list(data.get("gc_thread_ids") or "")
 
     if not username:
-        return jsonify({"ok": False, "error": "bot username daalo"}), 400
-    if not session_id:
-        return jsonify({"ok": False, "error": "session_id daalo"}), 400
+        return jsonify({"ok": False, "error": "Enter bot username"}), 400
+    if not password and not session_id:
+        return jsonify({"ok": False, "error": "Enter password or session ID"}), 400
 
-    res = login(username, "", session_id)
+    res = login(username, password, session_id)
+
+    # 2FA needed?
+    if res.get("need_2fa"):
+        return jsonify({"ok": False, "need_2fa": True, "method": res.get("method", "sms")}), 200
+
+    if not res.get("ok"):
+        return jsonify(res), 400
+
+    # Save settings
+    s = load_settings()
+    if admins:
+        s["admins"] = ",".join(admins)
+    if gc_ids:
+        s["gc_thread_ids"] = ",".join(gc_ids)
+    if res.get("user"):
+        s["bot_user"] = res.get("user")
+    save_settings(s)
+
+    session["logged_in"] = True
+    session["bot_user"] = res.get("user")
+    return jsonify({"ok": True, "user": res.get("user")})
+
+
+@app.route("/verify_code", methods=["POST"])
+def do_verify():
+    data = request.get_json(force=True)
+    code = (data.get("code") or "").strip()
+    admins = parse_list(data.get("admins") or "")
+    gc_ids = parse_list(data.get("gc_thread_ids") or "")
+
+    if not code:
+        return jsonify({"ok": False, "error": "Enter the verification code"}), 400
+
+    res = verify_code(code)
     if not res.get("ok"):
         return jsonify(res), 400
 
