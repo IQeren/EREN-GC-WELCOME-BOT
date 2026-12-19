@@ -1,7 +1,10 @@
 import os, time, random, pathlib, logging, threading, re
 from datetime import datetime
 from instagrapi import Client
-from instagrapi.exceptions import LoginRequired, PleaseWaitFewMinutes, ChallengeRequired
+from instagrapi.exceptions import (
+    LoginRequired, PleaseWaitFewMinutes, ChallengeRequired,
+    TwoFactorRequired, BadPassword
+)
 import pytz
 
 from config import (
@@ -29,6 +32,11 @@ class BotRuntime:
         self.last_daily_reset = None
         self.last_schedule_slot = None
         self.status_text = "stopped"
+        # pending login state for 2FA
+        self.pending_cli = None
+        self.pending_username = ""
+        self.pending_password = ""
+        self.pending_method = ""   # "sms" | "email" | "totp" | ""
 
 runtime = BotRuntime()
 
@@ -48,94 +56,153 @@ def _save_session(cli):
 
 
 def _apply_proxy(cli):
+    """Only apply if proxy looks valid and not empty."""
     proxy = os.environ.get("IG_PROXY", "").strip()
-    if proxy:
-        try:
-            cli.set_proxy(proxy)
-            log.info(f"proxy applied: {proxy.split('@')[-1]}")
-        except Exception as e:
-            log.warning(f"proxy set fail: {e}")
+    if not proxy:
+        return
+    if not (proxy.startswith("http://") or proxy.startswith("socks5://")):
+        log.warning(f"invalid IG_PROXY format: {proxy[:30]} — skipped")
+        return
+    try:
+        cli.set_proxy(proxy)
+        log.info(f"proxy applied: {proxy.split('@')[-1]}")
+    except Exception as e:
+        log.warning(f"proxy set fail: {e}")
 
 
-def _validate_session_format(sid: str):
-    """Basic sanity check — numeric id + encoded colon."""
-    if not sid or len(sid) < 30:
-        return "session_id bahut chhota hai — poora cookie value copy karo"
-    if "%3A" not in sid and ":" not in sid:
-        return "session_id me %3A (encoded colon) missing hai — galat field copy kiya hoga"
-    if not sid[0].isdigit():
-        return "session_id numeric user id se start hona chahiye (e.g. 123456789%3A...)"
-    return None
+def _clean_session(sid: str):
+    sid = sid.strip().replace(" ", "").replace("\n", "")
+    return sid
+
+
+def _complete_login(cli):
+    _save_session(cli)
+    runtime.cli = cli
+    runtime.pending_cli = None
+    runtime.pending_password = ""
+    return {"ok": True, "user": cli.username, "uid": str(cli.user_id)}
 
 
 def login(username: str, password: str, session_id):
+    """
+    Returns:
+      {"ok": True, "user": ...}                         -> logged in
+      {"ok": False, "need_2fa": True, "method": "..."}  -> code chahiye
+      {"ok": False, "error": "..."}                     -> failed
+    """
     cli = Client()
     cli.delay_range = [2, 5]
     cli.request_timeout = 30
     _apply_proxy(cli)
 
     try:
-        if session_id:
-            sid = session_id.strip()
-
-            fmt_err = _validate_session_format(sid)
-            if fmt_err:
-                return {"ok": False, "error": fmt_err}
-
-            try:
-                cli.login_by_sessionid(sid)
-            except Exception as se:
-                err_low = str(se).lower()
-                if "login_required" in err_low or "403" in err_low or "forbidden" in err_low:
-                    return {
-                        "ok": False,
-                        "error": "Instagram ne session reject kiya — (1) sessionid expired hai fresh lo, YA (2) Render IP blocked hai — IG_PROXY env var me residential proxy lagao."
-                    }
-                if "challenge" in err_low:
-                    return {
-                        "ok": False,
-                        "error": "challenge_required — phone pe verify karo, phir fresh sessionid lo"
-                    }
-                return {"ok": False, "error": f"session login fail: {str(se)[:150]}"}
-
-            # verify session actually works
-            try:
-                cli.get_timeline_feed()
-            except PleaseWaitFewMinutes:
-                pass  # rate limit — session theek hai, ignore
-            except LoginRequired:
-                return {
-                    "ok": False,
-                    "error": "sessionid accepted but timeline call ne login_required diya — session dead hai, fresh lo"
-                }
-            except Exception as ve:
-                log.warning(f"timeline verify warn: {ve}")
-                # don't hard fail — some accounts just fail timeline
-
-            _save_session(cli)
-            runtime.cli = cli
-            return {"ok": True, "user": cli.username, "uid": str(cli.user_id)}
-
-        if pathlib.Path(SESSION_FILE).exists():
+        # 1. Try existing saved session first
+        if pathlib.Path(SESSION_FILE).exists() and not password:
             _load_session(cli)
             if getattr(cli, "user_id", None):
                 runtime.cli = cli
                 return {"ok": True, "user": cli.username, "uid": str(cli.user_id)}
 
+        # 2. Session ID path
+        if session_id:
+            sid = _clean_session(session_id)
+            if "%3A" not in sid and ":" not in sid:
+                return {"ok": False, "error": "Invalid session ID format. Use username + password instead."}
+            if not sid[0].isdigit():
+                return {"ok": False, "error": "Invalid session ID. Use username + password instead."}
+            try:
+                cli.login_by_sessionid(sid)
+            except Exception as se:
+                err_low = str(se).lower()
+                if "proxy" in err_low:
+                    return {"ok": False, "error": "Proxy error. Remove IG_PROXY env var from Render settings."}
+                if "login_required" in err_low or "403" in err_low or "forbidden" in err_low:
+                    return {"ok": False, "error": "Session rejected by Instagram. Try username + password login."}
+                if "challenge" in err_low:
+                    return {"ok": False, "error": "Challenge required. Try username + password login."}
+                return {"ok": False, "error": f"Session login failed: {str(se)[:120]}"}
+
+            try:
+                cli.get_timeline_feed()
+            except PleaseWaitFewMinutes:
+                pass
+            except LoginRequired:
+                return {"ok": False, "error": "Session expired. Try username + password login."}
+            except Exception:
+                pass
+            return _complete_login(cli)
+
+        # 3. Username + password path
         if username and password:
-            cli.login(username, password)
-            _save_session(cli)
-            runtime.cli = cli
-            return {"ok": True, "user": cli.username, "uid": str(cli.user_id)}
+            try:
+                cli.login(username, password)
+                return _complete_login(cli)
+            except TwoFactorRequired as t2fa:
+                # Instagram wants 2FA code
+                method = "sms"
+                try:
+                    method = getattr(t2fa, "two_factor_identifier", "") or "sms"
+                except Exception:
+                    pass
+                if hasattr(t2fa, "challenge") and isinstance(t2fa.challenge, dict):
+                    method = t2fa.challenge.get("method", "sms")
+                runtime.pending_cli = cli
+                runtime.pending_username = username
+                runtime.pending_password = password
+                runtime.pending_method = method
+                return {"ok": False, "need_2fa": True, "method": method}
+            except ChallengeRequired:
+                # Challenge — try verifying with a code too
+                runtime.pending_cli = cli
+                runtime.pending_username = username
+                runtime.pending_password = password
+                runtime.pending_method = "sms"
+                try:
+                    cli.challenge_resolve(cli.last_json)
+                    return _complete_login(cli)
+                except Exception as ce:
+                    return {"ok": False, "error": f"Challenge required: {str(ce)[:120]}. Try logging in on phone first."}
+            except BadPassword:
+                return {"ok": False, "error": "Wrong password. Check your Instagram password."}
+            except Exception as e:
+                err_low = str(e).lower()
+                if "proxy" in err_low:
+                    return {"ok": False, "error": "Proxy error. Remove IG_PROXY env var from Render settings."}
+                if "challenge" in err_low or "suspicious" in err_low or "unusual" in err_low:
+                    return {"ok": False, "error": "Instagram flagged this login as suspicious. Open Instagram app → 'This was me' → try again."}
+                return {"ok": False, "error": str(e)[:150]}
 
-        return {"ok": False, "error": "session_id ya username+password do"}
+        return {"ok": False, "error": "Enter username + password, or a valid session ID."}
 
-    except ChallengeRequired:
-        return {"ok": False, "error": "challenge_required — phone pe verify karo, phir naya sessionid lo"}
-    except PleaseWaitFewMinutes:
-        return {"ok": False, "error": "rate limited — 10-15 min baad try karo"}
     except Exception as e:
-        return {"ok": False, "error": str(e)[:200]}
+        return {"ok": False, "error": str(e)[:150]}
+
+
+def verify_code(code: str):
+    """Verify 2FA code from pending login."""
+    cli = runtime.pending_cli
+    if not cli:
+        return {"ok": False, "error": "No pending login. Start login again."}
+
+    code = code.strip().replace(" ", "")
+    if not code:
+        return {"ok": False, "error": "Enter the verification code."}
+
+    try:
+        # instagrapi handles 2FA via login with verification_code
+        cli.login(
+            runtime.pending_username,
+            runtime.pending_password,
+            verification_code=code
+        )
+        return _complete_login(cli)
+    except Exception as e:
+        err_low = str(e).lower()
+        if "invalid" in err_low or "wrong" in err_low or "incorrect" in err_low:
+            return {"ok": False, "error": "Wrong code. Check and try again."}
+        if "expired" in err_low:
+            return {"ok": False, "error": "Code expired. Go back and login again."}
+        return {"ok": False, "error": f"Code verify failed: {str(e)[:120]}"}
 
 
 def _pick(lst):
@@ -214,7 +281,6 @@ def _process_dm(cli):
                 _send_dm(cli, uid, _pick(IGNORE_MSGS))
             elif low == "i'm new here":
                 _send_dm(cli, uid, gc_rules_message())
-
             elif low.startswith("/send_gc"):
                 if uname not in admins:
                     _send_dm(cli, uid, "admin only 👀")
@@ -228,7 +294,6 @@ def _process_dm(cli):
                 else:
                     for gid in gc_ids:
                         _send_gc(cli, gid, rest)
-
             elif low == "/status":
                 if uname in admins:
                     s = get_stats()
@@ -240,7 +305,6 @@ def _process_dm(cli):
                         f"all_users: {s['total_user_all']}\n"
                         f"gc_count: {len(gc_ids)}"
                     )
-
             elif low == "/total_admin":
                 _send_dm(cli, uid, "ADMINS -\n" + "\n".join("@" + a for a in admins))
 
